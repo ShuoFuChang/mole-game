@@ -74,30 +74,43 @@ small{font-size:14px;display:block;margin:-2px 0 8px}.st{font-size:44px;line-hei
 <div class="tools" id="tb" aria-label="藍隊工具"></div>
 <div id="gust" aria-hidden="true"><svg viewBox="0 0 100 130" preserveAspectRatio="none"><g fill="#e3f4ff"><ellipse cx="50" cy="12" rx="48" ry="9"/><ellipse cx="56" cy="42" rx="33" ry="7"/><ellipse cx="53" cy="72" rx="21" ry="6"/><ellipse cx="50" cy="100" rx="12" ry="5"/></g><g fill="#a9cbe6"><ellipse cx="46" cy="27" rx="41" ry="8"/><ellipse cx="46" cy="57" rx="27" ry="6"/><ellipse cx="47" cy="87" rx="16" ry="5"/><ellipse cx="52" cy="114" rx="8" ry="4"/></g></svg></div><div id="lost" hidden><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="14" height="30" rx="3"/><rect x="30" y="8" width="14" height="30" rx="3"/><path d="M21 20l6 6M27 20l-6 6"/></svg><span>等另一支手機回來</span></div><div id="tm" hidden><i></i></div><div id="hand" hidden><svg viewBox="0 0 64 64"><path d="M22 30V9a6 6 0 0 1 12 0v17l15 3c5 1 7 5 6 10l-3 13c-1 5-4 8-9 8H30c-4 0-7-2-9-5L9 39c-3-5 3-10 8-6z" fill="#fff4dc" stroke="#082831" stroke-width="4" stroke-linejoin="round"/></svg></div>
 <div class="ov" id="title"><div><h1>鼴鼠工程隊</h1><p>鼴鼠只會一直往前走。兩人分工，開路帶牠們回家。</p>
-<div class="row"><button class="main" id="st"></button><button id="kd"></button><button id="pk"></button><button id="nt"></button><button id="ai"></button></div><span id="ns" aria-live="polite"></span><div class="row" id="iv" hidden><button class="main" id="sh">傳邀請連結</button><button id="cp">複製連結</button></div><div class="row" id="lvs" aria-label="選擇關卡"></div><small>1 到 6 是入門關，7 到 12 有機關、流水和岩漿</small>
+<div class="row"><button class="main" id="st"></button><button id="kd"></button><button id="pk"></button><button id="nt"></button><button id="ai"></button></div><span id="ns" aria-live="polite"></span><small id="nst" hidden></small><div class="row" id="iv" hidden><button class="main" id="sh">傳邀請連結</button><button id="cp">複製連結</button></div><div class="row" id="lvs" aria-label="選擇關卡"></div><small>1 到 6 是入門關，7 到 12 有機關、流水和岩漿</small>
 <div class="who"><div><b>橘隊挖</b>挖洞、下挖、斜挖、炸彈、鑽岩機</div><div><b>藍隊蓋</b>架橋、滑梯、擋路、氣球、水管</div></div>
 <p id="tip"></p></div></div>
 <div class="ov" id="win" hidden><div><div class="st" id="ws"></div><div id="pw"></div><h2 id="wt"></h2><p id="wd"></p><div class="row"><button class="main" id="nx">下一關</button><button id="ag">再玩一次</button><button id="h2">首頁</button></div></div></div>
 </div>
 <script>
-/* 連線層：PeerJS 只負責牽線，之後兩支手機直接互傳 */
+/* 連線層：優先讓手機直接互傳（PeerJS），連不上時改走公開的 MQTT 轉送站；房號固定，重新整理或切到別的 App 再回來都會自動接回 */
 {
-const q=new URLSearchParams(location.search).get('r'),ok=/^[a-z0-9]{8}$/,guest=!!q&&ok.test(q),rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>'abcdefghjkmnpqrstuvwxyz23456789'[v%31]).join('');
-let code=guest?q:rid(8);const base=location.origin+location.pathname;
-window.LINK={guest,get url(){return base+'?r='+code}};
-const lib=()=>window.Peer?Promise.resolve():new Promise((y,n)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';e.onload=y;e.onerror=n;document.head.append(e)});
-async function open(){await lib();const me=rid(10),C=new Set();let mine={},peer=null,cb=null,dead=false,retry=0;
- const list=()=>{const a=[{peer:me,sameTab:true,isMe:true,kind:'viewer',guest:false,by:null,presence:mine}],o=new Map();for(const c of C)if(c.far&&Date.now()-c.seen<2500&&(!o.has(c.far.id)||o.get(c.far.id).seen<c.seen))o.set(c.far.id,c);for(const[id,c]of o)a.push({peer:id,sameTab:false,isMe:false,kind:'viewer',guest:false,by:null,presence:c.far.p});return a};
+const qs=new URLSearchParams(location.search).get('r'),ok=/^[a-z0-9]{8}$/,guest=!!qs&&ok.test(qs),rid=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>'abcdefghjkmnpqrstuvwxyz23456789'[v%31]).join('');
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){return null}},ss=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){return null}};
+let code=guest?qs:ls('moleroom');if(!code||!ok.test(code)){code=rid(8);ls('moleroom',code)}
+const base=location.origin+location.pathname;let T=null;
+window.LINK={guest,auto:guest||ss('molehost')==='1',get url(){return base+'?r='+code},get room(){return code.slice(0,4)},status:()=>T?T.status():''};
+const add=(u,k)=>window[k]?Promise.resolve():new Promise((y,n)=>{const e=document.createElement('script');e.src=u;e.onload=y;e.onerror=n;document.head.append(e)});
+async function open(){const me=rid(10),far=new Map(),C=new Set(),Q=[];let mine={},seq=0,peer=null,up=false,cb=null,dead=false,dialAt=0,mkAt=0,mqAt=0,hid=0,ready;const first=new Promise(y=>ready=y),now=()=>Date.now();
+ const list=()=>{const a=[{peer:me,sameTab:true,isMe:true,kind:'viewer',guest:false,by:null,presence:mine}];for(const[id,f]of far)if(now()-f.seen<4000)a.push({peer:id,sameTab:false,isMe:false,kind:'viewer',guest:false,by:null,presence:f.p});return a};
  const tell=()=>{if(cb&&!dead)cb({peers:list(),joined:[],left:[],updated:[]})};
- const out=()=>{const d=JSON.stringify({id:me,p:mine});for(const c of C)if(c.c.open)try{c.c.send(d)}catch(e){}};
- const hook=c=>{const o={c,far:null,seen:0,born:Date.now()};C.add(o);c.on('open',out);c.on('data',d=>{if(!C.has(o)||typeof d!=='string'||d.length>9000)return;let m;try{m=JSON.parse(d)}catch(e){return}if(!m||typeof m.id!=='string'||!m.p||typeof m.p!=='object')return;o.seen=Date.now();o.far={id:m.id.slice(0,20),p:m.p};tell()});c.on('close',()=>{C.delete(o);tell()})};
- const dial=()=>{if(dead||!guest||!peer||!peer.open||Date.now()-retry<4000||[...C].some(o=>o.c.open&&Date.now()-Math.max(o.seen,o.born)<4000))return;retry=Date.now();for(const o of C){C.delete(o);try{o.c.close()}catch(e){}}hook(peer.connect('moles-'+code,{reliable:true}))};
- await new Promise((y,n)=>{let tries=0;const mk=()=>{peer=guest?new Peer():new Peer('moles-'+code);let up=false;peer.on('open',()=>{up=true;dial();y()});peer.on('connection',c=>{if(guest)return;if([...C].filter(o=>Date.now()-Math.max(o.seen,o.born)<2500).length>=3){c.on('open',()=>c.close());return}hook(c)});
-  peer.on('disconnected',()=>{if(!dead)setTimeout(()=>{try{peer.disconnected&&!peer.destroyed&&peer.reconnect()}catch(e){}},1500)});
-  peer.on('error',e=>{if(e.type==='unavailable-id'&&!up&&tries++<4){code=rid(8);peer.destroy();mk()}else if(!up)n(e)})};mk()});
- const iv=setInterval(()=>{dial();out();for(const o of C)if(!guest&&Date.now()-Math.max(o.seen,o.born)>15000){C.delete(o);try{o.c.close()}catch(e){}}tell()},500);
- return{presence:async p=>{mine={...mine,...p};for(const k in mine)if(mine[k]===null)delete mine[k];mine=JSON.parse(JSON.stringify(mine));out()},onPeers:f=>{cb=f;setTimeout(tell);return()=>{cb=null;clearInterval(iv);dead=true;try{peer.destroy()}catch(e){}}}}}
-window.claude={use:async n=>n==='room'?open().then(r=>{const f=r.presence;r.presence=p=>f('t'in p&&p.t?{...p,t:guest?2:1}:p);return r}):null};
+ const take=(d,via,box)=>{if(typeof d!=='string'||d.length>9000)return;let m;try{m=JSON.parse(d)}catch(e){return}if(!m||typeof m.id!=='string'||m.id===me||!m.p||typeof m.p!=='object')return;const id=m.id.slice(0,20);let f=far.get(id);if(!f){if(far.size>12)return;far.set(id,f={p:m.p,n:0,seen:0,p2p:0,mq:0})}f[via]=now();if(via==='mq')f.box=box;f.seen=now();if((m.n|0)<=f.n)return;f.n=m.n|0;f.p=m.p;tell()};
+ const out=()=>{const t=now(),d=JSON.stringify({id:me,n:++seq,p:mine});for(const o of C)if(o.c.open)try{o.c.send(d)}catch(e){}
+  if(t-mqAt<140)return;const L=[...far.values()].filter(f=>t-f.seen<6000),need=guest?!L.some(f=>t-f.p2p<1500):L.some(f=>f.mq&&t-f.p2p>1500);if(!need)return;mqAt=t;for(const q of Q)if(q.connected&&(guest?!L.some(f=>f.box&&f.box!==q):L.some(f=>f.box===q)))try{q.publish('molegame/'+code+(guest?'/g':'/h'),d,{qos:0})}catch(e){}};
+ /* 直連 */
+ const hook=c=>{const o={c,born:now()};C.add(o);c.on('open',()=>{o.open=now();out()});c.on('data',d=>{if(C.has(o))take(d,'p2p')});c.on('close',()=>C.delete(o));c.on('error',()=>C.delete(o))};
+ const mk=()=>{mkAt=now();up=false;try{peer&&peer.destroy()}catch(e){}const p=peer=guest?new Peer():new Peer('moles-'+code);p.on('open',()=>{if(p===peer){up=true;ready();dial()}});p.on('connection',c=>{if(!guest&&p===peer)hook(c)});p.on('disconnected',()=>{if(p===peer)up=false});p.on('error',e=>{if(p===peer&&e.type!=='peer-unavailable'&&e.type!=='webrtc')up=p.open&&!p.disconnected})};
+ const dial=()=>{if(!guest||!up||dead)return;const t=now();if([...far.values()].some(f=>t-f.p2p<4000)||t-dialAt<14000)return;dialAt=t;for(const o of[...C]){C.delete(o);try{o.c.close()}catch(e){}}try{hook(peer.connect('moles-'+code,{reliable:true}))}catch(e){}};
+ add('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','Peer').then(()=>{if(!dead)mk()}).catch(()=>{});
+ /* 轉送站 */
+ const relay=u=>{const q=mqtt.connect(u,{clientId:'mole'+rid(12),clean:true,keepalive:30,reconnectPeriod:2500,connectTimeout:8000});q.on('connect',()=>{q.subscribe('molegame/'+code+(guest?'/h':'/g'),{qos:0});ready();mqAt=0;out()});q.on('message',(t,b)=>take(typeof b==='string'?b:new TextDecoder().decode(b),'mq',q));q.on('error',()=>{});Q.push(q)},URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+ const relays=()=>{for(const q of Q.splice(0))try{q.end(true)}catch(e){}if(window.mqtt&&!dead)URLS.forEach(relay)};
+ add('https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js','mqtt').catch(()=>add('https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js','mqtt')).catch(()=>add('https://unpkg.com/mqtt/dist/mqtt.min.js','mqtt')).then(relays).catch(()=>{});
+ const iv=setInterval(()=>{const t=now();if(window.Peer&&peer&&!up&&t-mkAt>6000)mk();dial();out();for(const o of[...C])if(t-o.born>20000&&!o.c.open)C.delete(o);for(const[id,f]of far)if(t-f.seen>30000)far.delete(id);tell()},500);
+ /* 從 LINE 或 Messenger 切回來：重接；iPhone 有時整頁連線會卡死，就自動重新整理（房號不變） */
+ const vis=()=>{if(dead)return;if(document.hidden){hid=now();return}if(!hid||now()-hid<1500)return;hid=0;const t0=now();dialAt=0;if(window.Peer)mk();relays();setTimeout(()=>{if(!dead&&!document.hidden&&!up&&!Q.some(q=>q.connected)&&t0-(+ss('molerl')||0)>30000){ss('molerl',String(now()));location.reload()}},7000)};document.addEventListener('visibilitychange',vis);
+ T={status:()=>'房號 '+code.slice(0,4)+'・'+(up?'直連✓':'直連…')+'・'+(Q.some(q=>q.connected)?'轉送✓':'轉送…')};
+ const okk=await Promise.race([first.then(()=>1),new Promise(y=>setTimeout(()=>y(0),19000))]);const stop=()=>{dead=true;cb=null;T=null;clearInterval(iv);document.removeEventListener('visibilitychange',vis);try{peer&&peer.destroy()}catch(e){}for(const q of Q)try{q.end(true)}catch(e){}};
+ if(!okk){stop();return null}if(!guest)ss('molehost','1');
+ return{presence:async p=>{const bye=p.on===null;mine={...mine,...p};for(const k in mine)if(mine[k]===null)delete mine[k];mine=JSON.parse(JSON.stringify(mine));mqAt=bye?0:mqAt;out();if(bye)ss('molehost',null)},onPeers:f=>{cb=f;setTimeout(tell);return()=>{cb=null;setTimeout(stop,300)}}}}
+window.claude={use:async n=>n==='room'?open().then(r=>{if(!r)return null;const f=r.presence;r.presence=p=>f('t'in p&&p.t?{...p,t:guest?2:1}:p);return r}):null};
 }
 </script>
 <script>
@@ -375,7 +388,7 @@ function push(now){if(!NET.on||!NET.room||now-NET.last<.07)return;NET.last=now;c
 const say=t=>{$('ns').textContent=t;$('iv').hidden=!(NET.on&&!run&&NET.ros.length<2&&window.LINK&&!LINK.guest)};
 const good=ps=>ps.filter(p=>p.kind==='viewer'&&p.presence&&p.presence.on===1&&typeof p.presence.t==='number').sort((a,b)=>a.presence.t-b.presence.t||(a.peer<b.peer?-1:1));
 function pair(ps){if(!NET.on)return;NET.ps=ps;const L=good(ps),me=ps.find(p=>p.sameTab);if(!me)return;NET.me=me.peer;const i=L.findIndex(p=>p.peer===me.peer),now=performance.now();if(i<0)return;
- if(NET.role==='g'){const h=L.find(p=>p.peer===NET.hp);if(h){NET.gone=0;fromHost(h.presence)}else if(!NET.gone)NET.gone=now;return}
+ if(NET.role==='g'){const h=L.find(p=>p.peer===NET.hp);if(h){NET.gone=0;fromHost(h.presence)}else{const n=window.LINK&&LINK.guest&&L.find(p=>p.peer!==me.peer&&Array.isArray(p.presence.ps));if(n){NET.hp=n.peer;NET.mate=null;NET.g=null;NET.gone=0;NET.q=[];menu();fromHost(n.presence)}else if(!NET.gone)NET.gone=now}return}
  if(window.LINK&&LINK.guest&&L.length<2)return;
  if(i>0&&!(NET.role==='h'&&run)){NET.role='g';NET.host=false;NET.hp=L[0].peer;NET.ros=[];NET.mate=null;NET.gone=0;NET.q=[];NET.g=null;NET.gid=0;menu();fromHost(L[0].presence);return}
  if(NET.role!=='h'){NET.role='h';NET.host=true;NET.team='o'}
@@ -397,8 +410,8 @@ function guest(){const g=NET.g;if(!g||!run)return;const base=g.n-g.log.length,ea
 async function netOn(){if(NET.busy)return;if(BOT.lv){BOT.lv=0;vs=false;prank=save.prank===true}if(NET.on){netOff();menu();return}NET.busy=true;say('連線中…');let room=null;try{room=window.claude?.use?await Promise.race([window.claude.use('room'),new Promise(f=>setTimeout(()=>f(null),20000))]):null}catch(e){}NET.busy=false;
  if(!room){say('連不上。請檢查網路，或改用 Safari、Chrome 打開再試一次。');return}
  NET.old={kid,prank};NET.room=room;NET.on=true;NET.t=Date.now();NET.mate=null;NET.gid=0;NET.role=null;NET.hp=null;NET.ros=[];NET.q=[];NET.g=null;NET.gone=0;NET.w=Z3();NET.team='o';const bad=()=>{if(NET.on){netOff();menu();say('連線中斷了，請再按一次「多台手機」。')}};NET.un=room.onPeers(c=>pair(c.peers),bad);NET.last=0;push(performance.now()/1000);menu()}
-function netOff(){if(!NET.on)return;NET.un&&NET.un();NET.room.presence({on:null,t:null,g:null,q:null,ak:null,gi:null,ps:null,ls:null}).catch(()=>{});NET.on=false;NET.mate=null;NET.host=false;NET.role=null;NET.ros=[];NET.team='o';NET.gone=0;NET.g=null;TMS=['o','b'];vs=false;if(NET.old){kid=NET.old.kid;prank=NET.old.prank}$('lost').hidden=true;paused=false}
-function netTick(now){if(!NET.on)return;const t=performance.now();if(NET.gone){const w=t-NET.gone;$('lost').hidden=!run||w<1500;
+function netOff(){if(!NET.on)return;$('nst').hidden=true;NET.un&&NET.un();NET.room.presence({on:null,t:null,g:null,q:null,ak:null,gi:null,ps:null,ls:null}).catch(()=>{});NET.on=false;NET.mate=null;NET.host=false;NET.role=null;NET.ros=[];NET.team='o';NET.gone=0;NET.g=null;TMS=['o','b'];vs=false;if(NET.old){kid=NET.old.kid;prank=NET.old.prank}$('lost').hidden=true;paused=false}
+function netTick(now){if(!NET.on)return;if(window.LINK&&!run&&!$('title').hidden&&(!NET.mate||NET.host&&NET.ros.length<2)){const a=LINK.status();if(a!==NET.st){NET.st=a;$('nst').textContent=a}$('nst').hidden=false}else $('nst').hidden=true;const t=performance.now();if(NET.gone){const w=t-NET.gone;$('lost').hidden=!run||w<1500;
   if(NET.role==='h'){const live=NET.ros.filter(r=>r.play&&!r.gone).length;if(w>(live?9000:60000)){NET.ros=NET.ros.filter(r=>!r.gone);NET.mate=NET.ros.length>0;roll();if(!live)menu();else ui()}}
   else if(w>(run||window.LINK&&LINK.guest?60000:5000)){NET.role=null;NET.hp=null;NET.mate=null;NET.g=null;NET.gone=0;menu();pair(NET.ps)}}else $('lost').hidden=true;
  if(NET.role==='h'&&!run&&NET.ros.some(r=>r.gone&&t-r.gone>6000)){NET.ros=NET.ros.filter(r=>!(r.gone&&t-r.gone>6000));NET.mate=NET.ros.length>0;roll();if($('win').hidden)menu()}push(now)}
@@ -464,7 +477,7 @@ new ResizeObserver(size).observe($('stage'));addEventListener('resize',size);
 function hand(){if(prank&&run){$('tm').firstChild.style.transform=`scaleX(${Math.max(0,1-S.t/lim())})`;if(vs){const e=document.querySelector('#sc b'),v=Math.max(0,Math.ceil(VL-S.t))+'';if(e&&e.textContent!==v){e.textContent=v;e.style.color=+v<=10?'#ff5f7e':'';if(+v<=5&&+v>0)snd('tap')}}for(const b of document.querySelectorAll('.pr')){const v=S.pc[ci(PR.findIndex(p=>p[0]===b.dataset.pr),b.dataset.t)];b.classList.toggle('cd',v>0);b.lastChild.style.height=v>0?(1-v/(b.dataset.pr==='toi'?TCD:CD))*100+'%':0}}const h=$('hand');h.hidden=!wait||!run||!mine(wait.m.c);if(h.hidden)return;const{m,k}=wait,a=$('app').getBoundingClientRect();let x,y;if(k!=='REL'&&arm[m.c]!==k){const b=document.querySelector(`.tools [data-k="${k}"]`);if(!b)return;const q=b.getBoundingClientRect();x=q.left+q.width/2;y=q.top+q.height*.55}else{const q=cv.getBoundingClientRect(),z=q.width/W;x=q.left+m.x*z;y=q.top+(m.y-8)*z}h.style.transform=`translate(${Math.min(a.width-56,x-a.left-24)}px,${Math.min(a.height-58,y-a.top)}px)`}
 let pv=0,acc=0;function frame(ms){const now=ms/1000,dt=Math.min(.1,now-pv);pv=now;if(NET.on&&NET.mate&&!NET.host){acc+=dt*(vs?1:kid?(guide?1.25:.75):1);guest()}else if(run&&!paused&&!wait&&!(NET.on&&(NET.gone||TK-NET.ak>240))){acc+=dt*(vs?1:kid?(guide?1.25:.75):fast&&!NET.on?2.5:1);while(acc>=DT&&run&&!wait){tick();if(BOT.lv&&run&&!wait&&!(kid&&guide&&!prank))bot();acc-=DT}}else acc=0;if(run)botWait(dt);netTick(now);hand();draw(calm?0:now);requestAnimationFrame(frame)}
 window.game={get TMS(){return TMS},BOT,bot,botWait,botReset,set vs(v){vs=v},NET,send,get TK(){return TK},get run2(){return run},arm:()=>arm,sabot,set prank(v){prank=v},at,F,tick,get wait(){return wait},set kid(v){kid=v},get kid(){return kid},hush(){hand()},get S(){return S},step,use,set lv(v){lv=v},start,get run(){return run},set pz(v){paused=v},N};
-const boot=d=>{if(d&&d.lv>=0&&d.lv<LV.length)lv=d.lv;menu();size();requestAnimationFrame(frame);if(window.LINK&&LINK.guest)netOn()};
+const boot=d=>{if(d&&d.lv>=0&&d.lv<LV.length)lv=d.lv;menu();size();requestAnimationFrame(frame);if(window.LINK&&LINK.auto)netOn()};
 window.claude?.hot?.snapshot?.(()=>({lv}));window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script></body></html>
