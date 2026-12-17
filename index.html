@@ -394,10 +394,12 @@ function jiang(g,J,now){const k=(J.sq||0)/.25,zz=J.z>0;g.save();g.translate(J.x,
  g.strokeStyle='#1b1430';g.lineWidth=1.2;g.lineCap='round';g.beginPath();if(zz){g.moveTo(-3,-27);g.lineTo(-1,-25);g.moveTo(-1,-27);g.lineTo(-3,-25)}else{g.moveTo(-4,-26);g.lineTo(-1.5,-26)}g.stroke();
  g.restore();if(zz){g.fillStyle='#fff27a';for(let i=0;i<3;i++){const q=now*6+i*2.1;g.beginPath();g.arc(J.x+Math.cos(q)*11,J.y-42+Math.sin(q)*3,2,0,TAU);g.fill()}}}
 function carDraw(g,c,now){const col=COL[c.t][0],dk=COL[c.t][1],b=c.ph===1?Math.sin(now*18):0;g.save();g.translate(c.x,c.y);g.scale((c.d||1)*1.4,1.4);if(c.ph===0){const s=Math.min(1,c.a*3);g.scale(s,s)}if(c.ph===2){const s=Math.max(0,1-c.a*2);g.scale(s,s)}
- c.m.forEach((m,i)=>{g.fillStyle='#94686a';g.beginPath();g.arc(-11+i*5.5,-15+(i%2)*1.2+b*.5,3.6,0,TAU);g.fill();g.fillStyle=COL[m.c][0];g.beginPath();g.arc(-11+i*5.5,-17+(i%2)*1.2+b*.5,3.6,Math.PI,0);g.fill()});
- g.fillStyle=dk;rr(-19,-11,38,11,4);g.fillStyle=col;g.beginPath();g.moveTo(-17,-9);g.lineTo(-13,-17);g.lineTo(7,-17);g.lineTo(13,-10);g.lineTo(20,-9);g.lineTo(20,-3);g.lineTo(-19,-3);g.closePath();g.fill();
- g.fillStyle='#d8f3ff';g.beginPath();g.moveTo(8,-16);g.lineTo(12,-10.5);g.lineTo(6,-10.5);g.fill();g.fillStyle='#fff7c0';rr(17,-8,3,3,1);
- for(const x of[-11,11]){g.fillStyle='#1b1216';g.beginPath();g.arc(x,-1,4.5,0,TAU);g.fill();g.fillStyle='#c8ced8';g.beginPath();g.arc(x,-1,1.8,0,TAU);g.fill()}
+ c.m.forEach((m,i)=>{g.fillStyle='#94686a';g.beginPath();g.arc(-8+i*4.2,-14+(i%2)+b*.5,3,0,TAU);g.fill();g.fillStyle=COL[m.c][0];g.beginPath();g.arc(-8+i*4.2,-15.6+(i%2)+b*.5,3,Math.PI,0);g.fill()});
+ g.fillStyle=dk;g.beginPath();g.moveTo(-22,-3);g.quadraticCurveTo(-22,-9,-16,-10);g.quadraticCurveTo(-8,-19,3,-17);g.quadraticCurveTo(10,-15,15,-10);g.quadraticCurveTo(22,-9,23,-5);g.lineTo(23,-2);g.lineTo(-22,-2);g.fill();
+ g.fillStyle=col;g.beginPath();g.moveTo(-21,-4);g.quadraticCurveTo(-21,-8.5,-15,-9.2);g.quadraticCurveTo(-7,-17.5,3,-15.8);g.quadraticCurveTo(9,-14,14,-9.2);g.quadraticCurveTo(21,-8.2,22,-4);g.closePath();g.fill();
+ g.fillStyle='#bfe9ff';g.beginPath();g.moveTo(-9,-10.5);g.quadraticCurveTo(-4,-15.2,3,-14.6);g.quadraticCurveTo(8,-13.4,11,-10.5);g.closePath();g.fill();g.fillStyle=col;g.fillRect(1,-15,1.6,4.6);
+ g.fillStyle='rgba(255,255,255,.35)';g.fillRect(-18,-7.2,38,1.2);g.fillStyle='#fff7c0';g.beginPath();g.ellipse(19.5,-7.2,2,1.4,-.3,0,TAU);g.fill();g.fillStyle='#ff4d5e';g.fillRect(-21.5,-7,1.6,2.4);g.fillStyle='#1b1216';rr(-23,-11,4,1.6,.6);
+ for(const x of[-12,13]){g.fillStyle='#1b1216';g.beginPath();g.arc(x,-1.5,4.3,0,TAU);g.fill();g.fillStyle='#c8ced8';g.beginPath();g.arc(x,-1.5,2.2,0,TAU);g.fill()}
  g.restore();if(c.ph===1){g.fillStyle='rgba(255,255,255,.5)';for(let i=1;i<4;i++){g.beginPath();g.arc(c.x-(c.d||1)*(20+i*7),c.y-4+Math.sin(now*20+i)*2,2.5-i*.4,0,TAU);g.fill()}}}
 function keyDraw(g,k,now){const y=k.y+(k.air?Math.sin(now*3)*2:0),p=.5+.5*Math.sin(now*5);g.fillStyle=`rgba(255,215,94,${.18+.2*p})`;g.beginPath();g.arc(k.x,y,14+p*3,0,TAU);g.fill();g.save();g.translate(k.x,y);g.rotate(-.5);
  g.fillStyle='#1b1430';rr(-9,-4.5,8,9,3);g.fillStyle='#e8394d';g.beginPath();g.arc(-5,0,1.6,0,TAU);g.fill();g.fillStyle='#ffd75e';rr(-1.5,-1.5,11,3,1);g.fillRect(5,1,1.8,3);g.fillRect(8,1,1.6,2.4);g.restore();
