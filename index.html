@@ -190,7 +190,7 @@ function plant(m){S.bombs.push({c:m.c,x:m.x+m.d*3,y:m.y,t:2.2});m.p=null;m.d*=-1
 const building=m=>['bri','sli','blk','shrug','hos'].includes(m.s),isR=t=>t>0&&t!==1&&t!==3;
 const lavaIn=(m,r)=>{for(let i=2;i<=r;i+=3){const x=m.x+m.d*i;if(hard(x,m.y-8))return 0;for(let k=-2;k<=10;k+=2){if(solid(x,m.y+k))break;if(fluid(x,m.y+k)===2)return i}}return 0};
 const wallIn=(m,r)=>{for(let i=1;i<=r;i+=2)if(hard(m.x+m.d*i,m.y-9))return i;return 0};
-const ZAP=5,foeMo=(m,R)=>S.mo.filter(o=>o.t!==m.c&&!(o.z>0)&&!(o.im>0)&&Math.abs(o.x-m.x)<R&&Math.abs(o.y-m.y)<50).sort((a,b)=>Math.abs(a.x-m.x)-Math.abs(b.x-m.x))[0];
+const ZAP=3,foeMo=(m,R)=>S.mo.filter(o=>o.t!==m.c&&!(o.z>0)&&!(o.im>0)&&Math.abs(o.x-m.x)<R&&Math.abs(o.y-m.y)<50).sort((a,b)=>Math.abs(a.x-m.x)-Math.abs(b.x-m.x))[0];
 function zap(x,y,c,R){for(const o of S.mo)if(o.t!==c&&!(o.im>0)&&!(o.z>0)&&Math.hypot(o.x-x,o.y-10-y)<R){o.z=ZAP;o.at=0;o.vx=0;puff(o.x,o.y-18,26,'#fff27a',90);snd('zap');for(const w of S.tw)if(w.t===o.t)w.l=Math.min(w.l,.05);S.tb=S.tb.filter(b=>b.t!==o.t||b.z)}}
 function toss(m,o){S.tb.push({t:m.c,z:1,o,x0:m.x,y0:m.y-14,x:m.x,y:m.y-14,vx:0,vy:0,l:.7});snd('off');puff(m.x,m.y-16,6,'#fff27a')}
 function counter(t){const o=S.mo.find(o=>o.t!==t&&!(o.z>0)&&!(o.im>0));if(!o||S.tb.some(b=>b.z&&b.t===t))return false;const m=S.M.filter(m=>m.c===t&&!['home','lost','gone'].includes(m.s)).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];if(!m)return false;toss(m,o);return true}
